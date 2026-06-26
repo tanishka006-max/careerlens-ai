@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+ role      String   @default("user")  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  resumes      Resume[]
+  chatMessages ChatMessage[]
+
+  @@map("users")
+}
+
+model Resume {
+  id           String   @id @default(uuid())
+  userId       String
+  fileName     String
+  fileUrl      String?
+  rawText      String   @db.Text
+  jobDescription String? @db.Text
+  createdAt    DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis Analysis?
+
+  @@map("resumes")
+}
+
+model Analysis {
+  id              String   @id @default(uuid())
+  resumeId        String   @unique
+  overallScore    Int
+  atsScore        Int
+  impactScore     Int
+  matchScore      Int?
+  predictedRole   String
+  confidence      Int
+  skills          String[]
+  missingKeywords String[]
+  feedback        Json
+  roadmap         Json
+  courses         Json
+  createdAt       DateTime @default(now())
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@map("analyses")
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  userId    String
+  role      String   // "user" | "assistant"
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("chat_messages")
+}
